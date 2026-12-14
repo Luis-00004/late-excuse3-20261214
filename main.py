@@ -25,7 +25,31 @@ ENTRY = (
 DEFAULT_OUTPUT_PATH = "/output/entry.txt"
 
 
-def write_entry(output_path=DEFAULT_OUTPUT_PATH):
+def _validate(text: str) -> str:
+    """Return ``text`` if it is a valid entry, else raise ValueError.
+
+    A valid entry is a non-blank string holding exactly one line of
+    1-160 characters. Checking the type and blankness explicitly (not
+    just the length) means a future edit that accidentally swaps in
+    ``None``, bytes, or a whitespace-only placeholder fails loudly
+    here instead of writing a useless file.
+    """
+    if not isinstance(text, str):
+        raise ValueError(
+            "entry must be a string, got %s" % type(text).__name__
+        )
+    if not text.strip():
+        raise ValueError("entry must not be empty or whitespace-only")
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must be a single line (no line breaks)")
+    if not 1 <= len(text) <= 160:
+        raise ValueError(
+            "entry must be 1-160 characters, got %d" % len(text)
+        )
+    return text
+
+
+def write_entry(output_path: str = DEFAULT_OUTPUT_PATH) -> str:
     """Validate the entry and write it to ``output_path``.
 
     The entry must be a single line of 1-160 characters. It is
@@ -33,12 +57,7 @@ def write_entry(output_path=DEFAULT_OUTPUT_PATH):
     Parent directories are created as needed. Returns the path
     written.
     """
-    if "\n" in ENTRY or "\r" in ENTRY:
-        raise ValueError("entry must be a single line")
-    if not 1 <= len(ENTRY) <= 160:
-        raise ValueError(
-            "entry must be 1-160 characters, got %d" % len(ENTRY)
-        )
+    _validate(ENTRY)
 
     parent = os.path.dirname(os.path.abspath(output_path))
     os.makedirs(parent, exist_ok=True)
